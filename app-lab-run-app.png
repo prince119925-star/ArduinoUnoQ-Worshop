@@ -1,0 +1,53 @@
+// SPDX-FileCopyrightText: Copyright (C) Arduino s.r.l. and/or its affiliated companies
+// SPDX-License-Identifier: MPL-2.0
+
+const led1Button = document.getElementById('led1-button');
+const led1Text = document.getElementById('led1-text');
+
+const led2Button = document.getElementById('led2-button');
+const led2Text = document.getElementById('led2-text');
+
+let errorContainer;
+
+const socket = io(`http://${window.location.host}`); 
+
+document.addEventListener('DOMContentLoaded', () => {
+    errorContainer = document.getElementById('error-container');
+    initSocketIO();
+
+    // Attach listeners to both buttons
+    led1Button.addEventListener('click', () => {
+        socket.emit('toggle_led1', {});
+    });
+    
+    led2Button.addEventListener('click', () => {
+        socket.emit('toggle_led2', {});
+    });
+});
+
+function initSocketIO() {
+    socket.on('connect', () => {
+        socket.emit('get_initial_state', {});
+        if (errorContainer) {
+            errorContainer.style.display = 'none';
+            errorContainer.textContent = '';
+        }
+    });
+
+    socket.on('led_status_update', (status) => {
+        // Update LED 1 UI
+        led1Button.className = status.led1_is_on ? 'led-on' : 'led-off';
+        led1Text.textContent = status.status1_text;
+
+        // Update LED 2 UI
+        led2Button.className = status.led2_is_on ? 'led-on' : 'led-off';
+        led2Text.textContent = status.status2_text;
+    });
+
+    socket.on('disconnect', () => {
+        if (errorContainer) {
+            errorContainer.textContent = 'Connection to the board lost. Please check the connection.';
+            errorContainer.style.display = 'block';
+        }
+    });
+}
